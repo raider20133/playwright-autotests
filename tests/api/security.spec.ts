@@ -1,9 +1,10 @@
 import type {APIRequestContext} from '@playwright/test';
 import {test, expect} from '@src/fixtures';
-import {expectStatus} from '@src/api/assertions';
+import {expectContract, expectStatus} from '@src/api/assertions';
 import {BaseApi, type HttpMethod} from '@src/api/http';
 import {build} from '@src/data/builders';
 import {forgedToken, unsignedToken} from '@src/data/tokens';
+import {SessionExpired} from '@src/schemas';
 
 /** Raw access to any route with any token, for the auth matrix. */
 class RawApi extends BaseApi {
@@ -61,10 +62,10 @@ test.describe('API security', {tag: ['@api', '@security']}, () => {
                 const raw = new RawApi(apiContext);
                 const claims = {userId: qaUser.id, username: qaUser.username};
 
-                expectStatus(await raw.call(method, path, null), 401);
-                expectStatus(await raw.call(method, path, 'not-a-jwt'), 403);
-                expectStatus(await raw.call(method, path, forgedToken(claims)), 403);
-                expectStatus(await raw.call(method, path, unsignedToken(claims)), 403);
+                // The client signs the user out on this code, not on the bare 401
+                for (const token of [null, 'not-a-jwt', forgedToken(claims), unsignedToken(claims)]) {
+                    expectContract(await raw.call(method, path, token), 401, SessionExpired);
+                }
             });
         }
     });

@@ -25,6 +25,9 @@ export const Me = z.object({
 
 export const Message = z.object({message: z.string()});
 
+/** Any request without a valid token. Other 401s (e.g. a wrong password) do not carry the code. */
+export const SessionExpired = z.object({code: z.literal('SESSION_EXPIRED'), message: z.string()});
+
 export const Task = z.object({
     id,
     user_id: id,
